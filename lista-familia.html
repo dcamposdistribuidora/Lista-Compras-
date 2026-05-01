@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lista Família">
+<title>Lista da Família 🛒</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: Georgia, serif; background: #f5f0e8; min-height: 100vh; }
+
+  #tela-entrada {
+    min-height: 100vh;
+    background: linear-gradient(145deg, #1a3a1a 0%, #2d5a27 60%, #3d7a35 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .entrada-logo { text-align: center; margin-bottom: 36px; }
+  .entrada-logo .emoji { font-size: 56px; margin-bottom: 10px; }
+  .entrada-logo .sub { color: #a8d5a2; font-size: 11px; letter-spacing: 4px; font-family: sans-serif; margin-bottom: 6px; }
+  .entrada-logo h1 { color: #fff; font-size: 26px; }
+  .entrada-logo p { color: #7ab87a; font-size: 13px; margin-top: 6px; font-family: sans-serif; }
+  .card-entrada {
+    background: rgba(255,255,255,0.08); border-radius: 20px; padding: 26px;
+    width: 100%; max-width: 360px; border: 1px solid rgba(255,255,255,0.1);
+  }
+  .inp { width: 100%; background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 11px 14px; font-size: 15px; color: #fff; font-family: Georgia, serif; outline: none; }
+  .inp::placeholder { color: rgba(255,255,255,0.4); }
+  .inp-codigo { text-align: center; letter-spacing: 6px; font-size: 22px; font-family: monospace; text-transform: uppercase; }
+  .btn-p { width: 100%; background: #a8d5a2; color: #1a3a1a; border: none; border-radius: 10px; padding: 12px; font-size: 15px; font-family: sans-serif; font-weight: bold; cursor: pointer; margin-top: 10px; }
+  .btn-s { width: 100%; background: transparent; color: #a8d5a2; border: 1.5px solid rgba(168,213,162,0.4); border-radius: 10px; padding: 11px; font-size: 14px; font-family: sans-serif; cursor: pointer; margin-top: 8px; }
+  .btn-p:disabled { opacity: 0.6; cursor: default; }
+  .erro { color: #ff8a80; font-size: 13px; font-family: sans-serif; margin-top: 10px; text-align: center; min-height: 20px; }
+  .modos { display: flex; flex-direction: column; margin-top: 14px; }
+
+  #tela-app { display: none; padding-bottom: 80px; }
+  #header { background: #2d5a27; padding: 14px 14px 12px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .header-nome { color: #a8d5a2; font-size: 10px; letter-spacing: 3px; font-family: sans-serif; }
+  .header-titulo { color: #fff; font-size: 19px; font-weight: bold; }
+  #sync-status { font-size: 10px; font-family: sans-serif; color: #7ab87a; margin-top: 1px; }
+  .btn-hdr { background: rgba(255,255,255,0.15); border: none; border-radius: 20px; color: #fff; padding: 6px 11px; font-size: 11px; font-family: sans-serif; cursor: pointer; margin-left: 6px; }
+  .btn-hdr.ativo { background: #e8a020; font-weight: bold; }
+  .card-codigo { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.15); display: none; }
+  .card-codigo.visivel { display: block; }
+  .cod-label { color: #a8d5a2; font-size: 11px; font-family: sans-serif; margin-bottom: 6px; }
+  .cod-valor { color: #fff; font-size: 26px; font-family: monospace; font-weight: bold; letter-spacing: 6px; }
+  .cod-membros { color: #7ab87a; font-size: 11px; font-family: sans-serif; margin-top: 4px; }
+  .btn-copiar { background: rgba(255,255,255,0.2); border: none; border-radius: 8px; color: #fff; padding: 6px 12px; font-size: 12px; font-family: sans-serif; cursor: pointer; margin-left: 10px; vertical-align: middle; }
+  .btn-sair { background: none; border: none; color: #ff9999; font-size: 12px; font-family: sans-serif; cursor: pointer; margin-top: 8px; display: block; padding: 0; }
+  .barra-prog-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .barra-prog-label span { color: #a8d5a2; font-size: 11px; font-family: sans-serif; }
+  .barra-fundo { background: rgba(255,255,255,0.2); border-radius: 4px; height: 5px; overflow: hidden; }
+  .barra-fill { background: #a8d5a2; height: 100%; border-radius: 4px; transition: width 0.4s; width: 0%; }
+
+  #painel-add { background: #fff; margin: 14px 14px 0; border-radius: 12px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .add-row1 { display: flex; gap: 8px; margin-bottom: 8px; }
+  .add-row2 { display: flex; gap: 8px; }
+  .inp-item { flex: 1; border: 1.5px solid #ddd; border-radius: 8px; padding: 9px 12px; font-size: 15px; font-family: Georgia, serif; outline: none; background: #fafaf8; color: #333; }
+  .inp-qtd { width: 58px; border: 1.5px solid #ddd; border-radius: 8px; padding: 8px; font-size: 14px; font-family: sans-serif; outline: none; text-align: center; }
+  .sel-un { border: 1.5px solid #ddd; border-radius: 8px; padding: 8px; font-size: 14px; font-family: sans-serif; background: #fafaf8; outline: none; }
+  .btn-add { flex: 1; background: #2d5a27; color: #fff; border: none; border-radius: 8px; padding: 9px 12px; font-size: 15px; font-family: sans-serif; font-weight: bold; cursor: pointer; }
+
+  #lista-wrap { padding: 12px 14px 0; }
+  .cat-titulo { font-size: 11px; font-family: sans-serif; font-weight: bold; color: #2d5a27; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; padding-left: 2px; }
+  .cat-grupo { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); margin-bottom: 14px; }
+  .item-linha { display: flex; align-items: center; padding: 11px 13px; gap: 10px; background: #fff; border-top: 1px solid #f0ece4; }
+  .item-linha:first-child { border-top: none; }
+  .item-linha.marcado { background: #f5fbf4; }
+  .check { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; cursor: pointer; border: 2px solid #ccc; background: transparent; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .check.on { border-color: #2d5a27; background: #2d5a27; }
+  .check.on::after { content: "✓"; color: #fff; font-size: 13px; line-height: 1; }
+  .item-nome { font-size: 15px; color: #333; }
+  .item-nome.riscado { color: #aaa; text-decoration: line-through; }
+  .item-qtd { font-size: 12px; color: #888; font-family: sans-serif; margin-left: 6px; }
+  .item-qtd.riscado { color: #bbb; }
+  .item-quem { font-size: 10px; color: #bbb; font-family: sans-serif; margin-top: 1px; }
+  .btn-del { background: none; border: none; color: #ddd; font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1; }
+  .item-info { flex: 1; }
+
+  #vazio { text-align: center; padding: 60px 20px; color: #999; display: none; }
+  #vazio .big { font-size: 52px; }
+  #vazio p { font-family: sans-serif; margin-top: 10px; }
+
+  #acoes { display: flex; gap: 10px; padding: 0 14px; margin-top: 6px; }
+  .btn-acao-v { flex: 1; background: #fff; border: 1.5px solid #2d5a27; color: #2d5a27; border-radius: 10px; padding: 10px; font-size: 13px; font-family: sans-serif; font-weight: bold; cursor: pointer; }
+  .btn-acao-c { flex: 1; background: #fff; border: 1.5px solid #ddd; color: #999; border-radius: 10px; padding: 10px; font-size: 13px; font-family: sans-serif; cursor: pointer; }
+
+  #conclusao { margin: 16px 14px; background: #2d5a27; border-radius: 12px; padding: 16px 20px; text-align: center; color: #fff; display: none; }
+  #conclusao.visivel { display: block; }
+  #conclusao .big { font-size: 28px; }
+  #conclusao p { font-family: sans-serif; }
+
+  #loader-overlay { position: fixed; inset: 0; background: #2d5a27; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+  #loader-overlay .emoji { font-size: 48px; margin-bottom: 16px; }
+  #loader-overlay p { color: #a8d5a2; font-family: sans-serif; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div id="loader-overlay">
+  <div class="emoji">🛒</div>
+  <p>Carregando...</p>
+</div>
+
+<!-- TELA ENTRADA -->
+<div id="tela-entrada" style="display:none">
+  <div class="entrada-logo">
+    <div class="emoji">🛒</div>
+    <div class="sub">LISTA DA FAMÍLIA</div>
+    <h1>Compras em conjunto</h1>
+    <p>Sincronização em tempo real</p>
+  </div>
+  <div class="card-entrada">
+    <input id="inp-nome" class="inp" placeholder="Seu nome (ex: Denis, Ana)" maxlength="20">
+    <div id="modos" class="modos">
+      <button class="btn-p" onclick="mostrarModo('criar')">✨ Criar nova lista</button>
+      <button class="btn-s" onclick="mostrarModo('entrar')">🔑 Entrar com código</button>
+    </div>
+    <div id="modo-criar" style="display:none">
+      <p style="color:#a8d5a2;font-size:12px;font-family:sans-serif;margin-top:14px;margin-bottom:10px;line-height:1.5">
+        Você receberá um código de 6 letras para compartilhar com sua família no WhatsApp.
+      </p>
+      <button class="btn-p" id="btn-criar" onclick="criarLista()">🚀 Criar lista</button>
+      <button class="btn-s" onclick="voltarModo()">← Voltar</button>
+    </div>
+    <div id="modo-entrar" style="display:none">
+      <input id="inp-codigo" class="inp inp-codigo" placeholder="CÓDIGO" maxlength="6" style="margin-top:14px" oninput="this.value=this.value.toUpperCase()">
+      <button class="btn-p" id="btn-entrar" onclick="entrarLista()">Entrar na lista</button>
+      <button class="btn-s" onclick="voltarModo()">← Voltar</button>
+    </div>
+    <div id="msg-erro" class="erro"></div>
+  </div>
+</div>
+
+<!-- TELA APP -->
+<div id="tela-app">
+  <div id="header">
+    <div class="header-top">
+      <div>
+        <div class="header-nome" id="hdr-nome">OLÁ</div>
+        <div class="header-titulo">Lista da Família 🛒</div>
+        <div id="sync-status">● conectado</div>
+      </div>
+      <div>
+        <button class="btn-hdr" onclick="toggleCodigo()">🔑 Código</button>
+        <button class="btn-hdr" id="btn-modo-compra" onclick="toggleModoCompra()">🛍️ Comprar</button>
+      </div>
+    </div>
+    <div class="card-codigo" id="card-codigo">
+      <div class="cod-label">Compartilhe este código no WhatsApp:</div>
+      <div>
+        <span class="cod-valor" id="hdr-codigo">------</span>
+        <button class="btn-copiar" onclick="copiarCodigo(this)">Copiar</button>
+      </div>
+      <div class="cod-membros" id="hdr-membros"></div>
+      <button class="btn-sair" onclick="sair()">Sair desta lista</button>
+    </div>
+    <div id="barra-wrap" style="display:none">
+      <div class="barra-prog-label">
+        <span id="prog-texto">0 de 0 itens</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="barra-fundo"><div class="barra-fill" id="barra-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="painel-add">
+    <div class="add-row1">
+      <input id="inp-item" class="inp-item" placeholder="Ex: leite, arroz, tomate..." onkeydown="if(event.key==='Enter')adicionarItem()">
+    </div>
+    <div class="add-row2">
+      <input id="inp-qtd" class="inp-qtd" type="number" value="1" min="0.1" step="0.5">
+      <select id="sel-un" class="sel-un">
+        <option>un</option><option>kg</option><option>g</option>
+        <option>L</option><option>ml</option><option>cx</option>
+        <option>pct</option><option>dz</option>
+      </select>
+      <button class="btn-add" onclick="adicionarItem()">+ Adicionar</button>
+    </div>
+  </div>
+
+  <div id="vazio"><div class="big">🛒</div><p>Lista vazia</p><p style="font-size:13px;color:#bbb;margin-top:4px">Adicione o que precisam comprar</p></div>
+  <div id="lista-wrap"></div>
+  <div id="acoes" style="display:none">
+    <button class="btn-acao-v" id="btn-rem-marc" onclick="limparMarcados()" style="display:none">🗑️ Remover marcados</button>
+    <button class="btn-acao-c" onclick="limparTudo()">Limpar tudo</button>
+  </div>
+  <div id="conclusao"><div class="big">🎉</div><p style="font-weight:bold;margin-top:6px">Compras concluídas!</p><p style="font-size:12px;color:#a8d5a2;margin-top:2px">Todos os itens foram pegos</p></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, onValue, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDLfVsCU5YHciKZCUA72e5sZfKeOP5RIOM",
+  authDomain: "lista-compra-familia-ec242.firebaseapp.com",
+  databaseURL: "https://lista-compra-familia-ec242-default-rtdb.firebaseio.com",
+  projectId: "lista-compra-familia-ec242",
+  storageBucket: "lista-compra-familia-ec242.firebasestorage.app",
+  messagingSenderId: "493512419463",
+  appId: "1:493512419463:web:b5b3eb52d633a55e6af022"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getDatabase(fbApp);
+
+const CATEGORIAS = {
+  "🥩 Carnes": ["carne","frango","peixe","linguiça","bacon","presunto","salsicha","costela","bife","alcatra","peito","coxa","sobrecoxa"],
+  "🥦 Hortifruti": ["alface","tomate","cebola","alho","batata","cenoura","limão","banana","maçã","laranja","abacate","pepino","abobrinha","couve","espinafre","brócolis","uva","morango","pêra"],
+  "🥛 Laticínios": ["leite","queijo","iogurte","manteiga","requeijão","creme de leite","nata","ricota","mussarela","parmesão"],
+  "🍞 Padaria": ["pão","bolo","biscoito","bolacha","torrada","croissant","rosca"],
+  "🧴 Limpeza": ["sabão","detergente","desinfetante","esponja","amaciante","água sanitária","sabonete","shampoo","condicionador","papel higiênico","papel toalha"],
+  "🥫 Mercearia": ["arroz","feijão","macarrão","óleo","azeite","açúcar","sal","farinha","molho","atum","sardinha","milho","ervilha","extrato","vinagre","ketchup","maionese","mostarda"],
+  "🧃 Bebidas": ["água","suco","refrigerante","cerveja","vinho","café","chá","energético","achocolatado"],
+  "🛒 Outros": [],
+};
+
+function detectarCategoria(nome) {
+  const lower = nome.toLowerCase();
+  for (const [cat, palavras] of Object.entries(CATEGORIAS)) {
+    if (palavras.some(p => lower.includes(p))) return cat;
+  }
+  return "🛒 Outros";
+}
+
+function gerarCodigo() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({length:6}, () => chars[Math.floor(Math.random()*chars.length)]).join("");
+}
+
+let sessao = null;
+let dados = null;
+let modoCompra = false;
+let codigoVisivel = false;
+let unsubscribe = null;
+
+function listaRef(codigo) { return ref(db, `listas/${codigo}`); }
+
+function salvarSessao(s) {
+  sessao = s;
+  localStorage.setItem("sessao-lista-familia-v2", JSON.stringify(s));
+}
+
+function carregarSessao() {
+  try { return JSON.parse(localStorage.getItem("sessao-lista-familia-v2")); } catch { return null; }
+}
+
+window.mostrarModo = function(modo) {
+  document.getElementById("modos").style.display = "none";
+  document.getElementById("modo-criar").style.display = "none";
+  document.getElementById("modo-entrar").style.display = "none";
+  document.getElementById("modo-" + modo).style.display = "block";
+  document.getElementById("msg-erro").textContent = "";
+};
+
+window.voltarModo = function() {
+  document.getElementById("modos").style.display = "flex";
+  document.getElementById("modo-criar").style.display = "none";
+  document.getElementById("modo-entrar").style.display = "none";
+};
+
+function mostrarErro(msg) { document.getElementById("msg-erro").textContent = msg; }
+
+window.criarLista = async function() {
+  const nome = document.getElementById("inp-nome").value.trim();
+  if (!nome) return mostrarErro("Digite seu nome");
+  const btn = document.getElementById("btn-criar");
+  btn.disabled = true; btn.textContent = "Criando...";
+  try {
+    const codigo = gerarCodigo();
+    await set(listaRef(codigo), { itens: {}, membros: { [nome]: true }, criadaEm: Date.now() });
+    salvarSessao({ nome, codigo });
+    abrirApp();
+  } catch(e) {
+    mostrarErro("Erro ao criar. Verifique sua conexão.");
+    btn.disabled = false; btn.textContent = "🚀 Criar lista";
+  }
+};
+
+window.entrarLista = async function() {
+  const nome = document.getElementById("inp-nome").value.trim();
+  const codigo = document.getElementById("inp-codigo").value.trim().toUpperCase();
+  if (!nome) return mostrarErro("Digite seu nome");
+  if (codigo.length < 4) return mostrarErro("Código inválido");
+  const btn = document.getElementById("btn-entrar");
+  btn.disabled = true; btn.textContent = "Buscando...";
+  try {
+    const snap = await get(listaRef(codigo));
+    if (!snap.exists()) {
+      mostrarErro("Lista não encontrada. Verifique o código.");
+      btn.disabled = false; btn.textContent = "Entrar na lista";
+      return;
+    }
+    await update(ref(db, `listas/${codigo}/membros`), { [nome]: true });
+    salvarSessao({ nome, codigo });
+    abrirApp();
+  } catch(e) {
+    mostrarErro("Erro ao buscar lista. Verifique sua conexão.");
+    btn.disabled = false; btn.textContent = "Entrar na lista";
+  }
+};
+
+function abrirApp() {
+  document.getElementById("tela-entrada").style.display = "none";
+  document.getElementById("tela-app").style.display = "block";
+  document.getElementById("hdr-nome").textContent = "OLÁ, " + sessao.nome.toUpperCase();
+  document.getElementById("hdr-codigo").textContent = sessao.codigo;
+  document.getElementById("sync-status").textContent = "● conectado";
+  if (unsubscribe) unsubscribe();
+  unsubscribe = onValue(listaRef(sessao.codigo), (snap) => {
+    if (snap.exists()) { dados = snap.val(); renderizar(); }
+  });
+}
+
+window.toggleCodigo = function() {
+  codigoVisivel = !codigoVisivel;
+  document.getElementById("card-codigo").classList.toggle("visivel", codigoVisivel);
+  if (dados?.membros) {
+    document.getElementById("hdr-membros").textContent = "Membros: " + Object.keys(dados.membros).join(", ");
+  }
+};
+
+window.toggleModoCompra = function() {
+  modoCompra = !modoCompra;
+  const btn = document.getElementById("btn-modo-compra");
+  btn.textContent = modoCompra ? "✏️ Editar" : "🛍️ Comprar";
+  btn.classList.toggle("ativo", modoCompra);
+  document.getElementById("painel-add").style.display = modoCompra ? "none" : "block";
+  renderizar();
+};
+
+window.copiarCodigo = function(btn) {
+  navigator.clipboard?.writeText(sessao.codigo).catch(()=>{});
+  btn.textContent = "✓ Copiado!";
+  btn.style.background = "#a8d5a2"; btn.style.color = "#1a3a1a";
+  setTimeout(() => { btn.textContent = "Copiar"; btn.style.background = ""; btn.style.color = ""; }, 2000);
+};
+
+window.sair = function() {
+  if (!confirm("Sair desta lista?")) return;
+  if (unsubscribe) unsubscribe();
+  localStorage.removeItem("sessao-lista-familia-v2");
+  sessao = null; dados = null; modoCompra = false; codigoVisivel = false;
+  document.getElementById("tela-app").style.display = "none";
+  document.getElementById("card-codigo").classList.remove("visivel");
+  document.getElementById("tela-entrada").style.display = "flex";
+  document.getElementById("inp-nome").value = "";
+  document.getElementById("inp-codigo").value = "";
+  voltarModo();
+};
+
+window.adicionarItem = async function() {
+  const nome = document.getElementById("inp-item").value.trim();
+  if (!nome || !dados) return;
+  const qtd = document.getElementById("inp-qtd").value || "1";
+  const unidade = document.getElementById("sel-un").value;
+  const id = Date.now().toString();
+  await update(ref(db, `listas/${sessao.codigo}/itens`), {
+    [id]: { id, nome, qtd, unidade, categoria: detectarCategoria(nome), marcado: false, adicionadoPor: sessao.nome }
+  });
+  document.getElementById("inp-item").value = "";
+  document.getElementById("inp-qtd").value = "1";
+  document.getElementById("inp-item").focus();
+};
+
+window.toggleMarcado = async function(id) {
+  const item = dados?.itens?.[id];
+  if (!item) return;
+  await update(ref(db, `listas/${sessao.codigo}/itens/${id}`), { marcado: !item.marcado });
+};
+
+window.removerItem = async function(id) {
+  await set(ref(db, `listas/${sessao.codigo}/itens/${id}`), null);
+};
+
+window.limparMarcados = async function() {
+  const itens = dados?.itens || {};
+  const updates = {};
+  for (const [id, item] of Object.entries(itens)) { if (item.marcado) updates[id] = null; }
+  await update(ref(db, `listas/${sessao.codigo}/itens`), updates);
+};
+
+window.limparTudo = async function() {
+  if (!confirm("Limpar toda a lista?")) return;
+  await set(ref(db, `listas/${sessao.codigo}/itens`), null);
+};
+
+function renderizar() {
+  if (!dados) return;
+  const itens = Object.values(dados.itens || {}).sort((a,b) => Number(a.id) - Number(b.id));
+  const total = itens.length;
+  const marcados = itens.filter(i => i.marcado).length;
+  const pct = total > 0 ? Math.round((marcados / total) * 100) : 0;
+
+  document.getElementById("barra-wrap").style.display = total > 0 ? "block" : "none";
+  document.getElementById("prog-texto").textContent = `${marcados} de ${total} itens`;
+  document.getElementById("prog-pct").textContent = `${pct}%`;
+  document.getElementById("barra-fill").style.width = pct + "%";
+  document.getElementById("vazio").style.display = total === 0 ? "block" : "none";
+
+  const grupos = {};
+  for (const item of itens) {
+    if (!grupos[item.categoria]) grupos[item.categoria] = [];
+    grupos[item.categoria].push(item);
+  }
+
+  const wrap = document.getElementById("lista-wrap");
+  wrap.innerHTML = "";
+  for (const [cat, catItens] of Object.entries(grupos)) {
+    const div = document.createElement("div");
+    div.innerHTML = `<div class="cat-titulo">${cat}</div>`;
+    const grupo = document.createElement("div");
+    grupo.className = "cat-grupo";
+    for (const item of catItens) {
+      const linha = document.createElement("div");
+      linha.className = "item-linha" + (item.marcado ? " marcado" : "");
+      linha.innerHTML = `
+        <div class="check${item.marcado ? " on" : ""}" onclick="toggleMarcado('${item.id}')"></div>
+        <div class="item-info">
+          <span class="item-nome${item.marcado ? " riscado" : ""}">${item.nome}</span>
+          <span class="item-qtd${item.marcado ? " riscado" : ""}">${item.qtd} ${item.unidade}</span>
+          ${item.adicionadoPor ? `<div class="item-quem">por ${item.adicionadoPor}</div>` : ""}
+        </div>
+        ${!modoCompra ? `<button class="btn-del" onclick="removerItem('${item.id}')">×</button>` : ""}
+      `;
+      grupo.appendChild(linha);
+    }
+    div.appendChild(grupo);
+    wrap.appendChild(div);
+  }
+
+  const acoes = document.getElementById("acoes");
+  acoes.style.display = total > 0 && !modoCompra ? "flex" : "none";
+  const btnRem = document.getElementById("btn-rem-marc");
+  btnRem.style.display = marcados > 0 ? "block" : "none";
+  btnRem.textContent = `🗑️ Remover marcados (${marcados})`;
+  document.getElementById("conclusao").classList.toggle("visivel", total > 0 && pct === 100);
+}
+
+// Init
+(async function() {
+  await new Promise(r => setTimeout(r, 900));
+  document.getElementById("loader-overlay").style.display = "none";
+  const s = carregarSessao();
+  if (s) {
+    sessao = s;
+    try {
+      const snap = await get(listaRef(s.codigo));
+      if (snap.exists()) { abrirApp(); return; }
+    } catch {}
+    localStorage.removeItem("sessao-lista-familia-v2");
+  }
+  document.getElementById("tela-entrada").style.display = "flex";
+})();
+</script>
+</body>
+</html>
